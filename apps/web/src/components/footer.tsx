@@ -33,10 +33,7 @@ export function Footer({ className, showNav = true }: { className?: string; show
           <SocialLinks className="flex items-center gap-3" />
 
           {showNav ? (
-            <nav
-              aria-label="Rodapé"
-              className="flex flex-wrap items-center justify-center gap-x-5"
-            >
+            <nav aria-label="Rodapé" className="flex flex-wrap items-center justify-center gap-x-5">
               {footerLinks.map((link) => (
                 <Link
                   key={link.to}
@@ -50,16 +47,6 @@ export function Footer({ className, showNav = true }: { className?: string; show
           ) : null}
 
           <div className="text-balance text-center text-muted-foreground text-base leading-loose">
-            Built by 📟{" "}
-            <a
-              className="underline-reveal text-primary transition-colors duration-150 hover:text-link-hover"
-              href="https://andrews.sh/"
-              rel="noreferrer"
-              target="_blank"
-            >
-              Raphael
-            </a>
-            .{" "}
             <a
               className="underline-reveal text-foreground transition-colors duration-150 hover:text-link-hover"
               href="https://github.com/raphaelandrews/fsx"
@@ -68,7 +55,6 @@ export function Footer({ className, showNav = true }: { className?: string; show
             >
               Source code
             </a>
-            .
           </div>
         </div>
       </div>

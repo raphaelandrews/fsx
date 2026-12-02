@@ -268,9 +268,9 @@ All controls are 40px tall: nav triggers (`h-10`, pill hover), search (`size="xl
 
 No divider above it; spacing separates it from the page. The nav links are left out on `/links`. Centered stack: logo, flag, social buttons
 (`secondary`, `icon-xl`, 20px icons), five nav links (Início, Notícias, Rating, Calendário, Sobre; 16px, `text-muted-foreground`,
-`hover:text-foreground`), and credits. The credit links have no underline at rest: "Raphael" is
-`text-primary` and "Source code" is `text-foreground`, both turning `link-hover` on hover, at the
-line's own weight (600). On hover and keyboard focus, a 2px underline expands from the center.
+`hover:text-foreground`), and the source code link. The link has no underline at rest:
+`text-foreground`, turning `link-hover` on hover, at the line's own weight (600). On hover and
+keyboard focus, a 2px underline expands from the center.
 
 ### Page header (`PageHeader`)
 
