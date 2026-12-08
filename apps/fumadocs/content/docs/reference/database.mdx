@@ -26,7 +26,7 @@ The database is Cloudflare D1 (SQLite). The schema is defined with Drizzle in
 | `players` | `nickname`, `cbx_id`, `fide_id` | `birth_year` is an integer (the full birth date is never stored); ratings 0–4000; `sex` in `male`, `female` |
 | `players_to_titles`, `_roles`, `_norms`, `_insignias` | `(player, other)` | — |
 | `players_to_tournaments` | `(player_id, tournament_id)` | `old_rating` 0–4000; `variation` −4000–4000; `rating_type` in `blitz`, `rapid`, `classic` |
-| `player_update_requests` | — | `status` in `pending`, `approved`, `rejected`; a player's proposed `birth_year`, club, location, `cbx_id`, `fide_id` (null = unchanged), and the `photo_key` of a photo waiting under `pending/`. No contact details are collected. Deleted with its player |
+| `player_update_requests` | — | `status` in `pending`, `approved`, `rejected`; a player's proposed `birth_year`, `sex`, club, location, `cbx_id`, `fide_id` (null = unchanged), and the `photo_key` of a photo waiting under `pending/`. No contact details are collected. Deleted with its player |
 | `change_log` | — | `entity` in `player`, `tournament`, `podium`; `action` in `create`, `update`, `delete`. No foreign keys: a deleted record's history stays. Entries older than 2 years are deleted on the next write |
 | `ranking_snapshots` | — | `rating_type` in `blitz`, `rapid`, `classic`; `position` ≥ 1 |
 | `computed_results` | `key` | Stored JSON results and the `data_changed` marker ([ADR 0008](/decisions/0008-stored-computations)), plus `tier-calibration`, the saved tier-suggestion lines, which is not a cache |

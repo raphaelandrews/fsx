@@ -80,7 +80,7 @@ scheduled posts. Clearing the time publishes it right away.
 ## Update requests
 
 The header's *Atualizar cadastro* button opens a public form (`/atualizar-cadastro`) where a player or
-guardian picks the player and proposes a birth year, club, city, CBX ID, or FIDE ID (the nickname is not asked: only administrators set it), with an
+guardian picks the player and proposes a birth year, sex, club, city, CBX ID, or FIDE ID (the nickname is not asked: only administrators set it), with an
 optional photo and a consent checkbox. Nothing changes on the site yet.
 
 - Each request appears under **Players → Update requests** (and as a count on the dashboard), pending
@@ -92,7 +92,6 @@ optional photo and a consent checkbox. Nothing changes on the site yet.
 - **Reject** keeps the player as is; the reason you type is kept for your records and is not sent to anyone.
 - Delete decided requests when you no longer need them: its proposed data go with them. **Delete old decisions** (shown when there are any) clears every approved or rejected request decided more than 90 days ago in one step; pending requests are never touched.
 - The pending count shows as a badge on **Players → Update requests** in the sidebar, so you see new requests without opening the dashboard. The bell in the top right of every admin page also lists them, with a dot while any are pending.
-- Photos are not part of the form; people are told to email the president.
 - The form accepts at most three open requests per player and 300 overall, so a flood cannot fill the table. Setting `VITE_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (see `apps/web/.env.example`) adds a Cloudflare Turnstile challenge, which the server then verifies; without them the form relies on a hidden honeypot field and those caps.
 
 ## Deleting records

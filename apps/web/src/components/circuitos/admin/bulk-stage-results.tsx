@@ -13,10 +13,10 @@ import {
 import { Input } from "@fsx/ui/components/input";
 
 import { NATIVE_SELECT_CLASS } from "@/components/admin/entity-form";
+import { FormErrorSummary } from "@/components/admin/form-layout";
 import { SearchableSelect } from "@/components/form/searchable-select";
 import { useAdminMutation } from "@/lib/admin-mutations";
 import { circuitCategoryOptions, useCategoryOptions } from "@/lib/reference-options";
-import { getAdminErrorMessage } from "@/lib/errors";
 import { useTRPC } from "@/lib/trpc";
 
 type Row = { key: string; playerId: string; place: string; points: string; pointsEdited: boolean };
@@ -59,7 +59,7 @@ export function BulkStageResultsDialog({
           <DialogTitle>Add stage results</DialogTitle>
           <DialogDescription>
             One category at a time. {scheme ? `Points are prefilled from “${scheme.name}” but can be changed, so tied players can share points. ` : ""}
-            Rows without a player are ignored; if one row is rejected, none are saved.
+            Half points are allowed. Rows without a player are ignored; if one row is rejected, none are saved.
           </DialogDescription>
         </DialogHeader>
         {open ? (
@@ -105,12 +105,16 @@ function BulkStageResultsForm({
     });
 
   const filled = rows.filter((row) => row.playerId);
-  const invalid = filled.some(
-    (row) =>
+  const invalid = filled.some((row) => {
+    const points = Number(row.points);
+    return (
       (row.place !== "" && (!Number.isInteger(Number(row.place)) || Number(row.place) < 1 || Number(row.place) > 1000)) ||
       row.points === "" ||
-      !(Number(row.points) >= 0),
-  );
+      !Number.isFinite(points) ||
+      points < 0 ||
+      points > 1_000_000
+    );
+  });
   const duplicate = new Set(filled.map((row) => row.playerId)).size !== filled.length;
   const problem = invalid
     ? "Every row needs points, and a place from 1 to 1000 when set."
@@ -181,6 +185,7 @@ function BulkStageResultsForm({
             <Input
               type="number"
               min={0}
+              step={0.5}
               aria-label={`Points, row ${index + 1}`}
               value={row.points}
               onChange={(event) => patch(row.key, { points: event.target.value, pointsEdited: true })}
@@ -206,11 +211,12 @@ function BulkStageResultsForm({
           Add row
         </Button>
       </div>
-      {problem || create.error ? (
+      {problem ? (
         <p role="alert" className="text-sm text-destructive">
-          {problem ?? getAdminErrorMessage(create.error, "Failed to add results")}
+          {problem}
         </p>
       ) : null}
+      <FormErrorSummary error={create.error} />
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="secondary" />}>Cancel</DialogClose>
         <Button type="submit" loading={create.isPending} disabled={filled.length === 0 || problem !== null}>

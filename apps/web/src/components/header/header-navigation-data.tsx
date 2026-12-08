@@ -17,7 +17,6 @@ import {
   Trophy,
   SchoolIcon,
   UserMultipleIcon,
-  ZapIcon,
 } from "@hugeicons/core-free-icons"
 
 type NavigationItem = {
@@ -87,12 +86,6 @@ export const NAVIGATION: NavigationItem[] = [
         label: "Comparar",
         href: "/comparar",
         icon: UserMultipleIcon,
-        target: "_self",
-      },
-      {
-        label: "Bullet",
-        href: "/bullet",
-        icon: ZapIcon,
         target: "_self",
       },
       {

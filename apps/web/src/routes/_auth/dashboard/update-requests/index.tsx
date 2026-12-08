@@ -30,6 +30,7 @@ const FIELD_LABELS = [
   ["locationId", "location"],
   ["cbxId", "CBX ID"],
   ["fideId", "FIDE ID"],
+  ["sex", "sex"],
 ] as const;
 
 // Mirrors RETENTION_DAYS on the server, which does the actual deletion.

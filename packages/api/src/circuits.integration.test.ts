@@ -207,7 +207,7 @@ describe("tournament podium categories", () => {
         { playerId: players[0]!, place: 1, points: 10 },
         { playerId: players[1]!, place: 2, points: 8 },
         { playerId: players[2]!, place: 2, points: 8 },
-        { playerId: players[3]!, place: 4, points: 5 },
+        { playerId: players[3]!, place: 4, points: 4.5 },
       ],
     });
 
@@ -217,7 +217,9 @@ describe("tournament podium categories", () => {
       { playerId: players[1]!, place: 2 },
       { playerId: players[2]!, place: 2 },
     ]);
-    expect((await caller.circuits.byId({ id: circuitId })).circuitPhases[0]!.circuitResults).toHaveLength(4);
+    const storedResults = (await caller.circuits.byId({ id: circuitId })).circuitPhases[0]!.circuitResults;
+    expect(storedResults).toHaveLength(4);
+    expect(storedResults.find((result) => result.playerId === players[3]!)).toMatchObject({ points: 4.5 });
 
     await expect(
       caller.circuits.results.createMany({

@@ -24,6 +24,9 @@ interface SearchableSelectProps {
   initialLabel?: string;
   id?: string;
   showId?: boolean;
+  /** Hide the list (and skip the request) until the visitor types, instead of showing a default list. */
+  requireQuery?: boolean;
+  queryPrompt?: string;
 }
 
 const LIST_MAX = 256;
@@ -46,6 +49,8 @@ export function SearchableSelect({
   initialLabel = "",
   id,
   showId = false,
+  requireQuery = false,
+  queryPrompt = "Type to search.",
 }: SearchableSelectProps) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -83,11 +88,12 @@ export function SearchableSelect({
   }, [open]);
 
   const text = useTableText();
-  const { data: options = [], isFetching, isError } = useQuery(getQueryOptions(debounced));
+  const awaitingQuery = requireQuery && debounced.trim() === "";
+  const { data: options = [], isFetching, isError } = useQuery({ ...getQueryOptions(debounced), enabled: !awaitingQuery });
   const [activeIndex, setActiveIndex] = React.useState(0);
   const listId = `${React.useId()}-options`;
   const optionId = (index: number) => `${listId}-${index}`;
-  const showOptions = open && !isFetching && !isError && options.length > 0;
+  const showOptions = open && !awaitingQuery && !isFetching && !isError && options.length > 0;
 
   React.useEffect(() => setActiveIndex(0), [options]);
 
@@ -195,7 +201,7 @@ export function SearchableSelect({
             : null}
         </ul>
         <div role="status" className={cn("px-2 py-3 text-sm", isError ? "text-destructive" : "text-muted-foreground", showOptions && "sr-only")}>
-          {isFetching ? text.searching : isError ? text.searchFailed : options.length === 0 ? emptyText : null}
+          {isFetching ? text.searching : isError ? text.searchFailed : awaitingQuery ? (query.trim() ? text.searching : queryPrompt) : options.length === 0 ? emptyText : null}
         </div>
       </div>
     </div>

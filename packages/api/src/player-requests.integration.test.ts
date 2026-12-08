@@ -57,6 +57,19 @@ describe("submitting a request without signing in", () => {
       code: "BAD_REQUEST",
     });
     await expect(visitor.playerRequests.submit({ playerId, birthYear: 2999, ...consent })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(visitor.playerRequests.submit({ playerId, sex: "other", ...consent } as never)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  test("a proposed sex counts as a change on its own and is applied on approval", async () => {
+    const playerId = idOf(await newPlayer("Sexo Corrigido", { sex: "male" }));
+    await expect(visitor.playerRequests.submit({ playerId, sex: "female", ...consent })).resolves.toEqual({ received: true });
+
+    const row = (await admin.playerRequests.list({ status: "pending" })).find((request) => request.player.id === playerId)!;
+    expect(row).toMatchObject({ sex: "female" });
+    expect(await admin.playerRequests.byId({ id: row.id })).toMatchObject({ sex: "female", player: { sex: "male" } });
+
+    await admin.playerRequests.approve({ id: row.id });
+    expect(await admin.players.forEdit({ id: playerId })).toMatchObject({ sex: "female" });
   });
 
   test("answers NOT_FOUND for an unknown player and bounds open requests per player", async () => {

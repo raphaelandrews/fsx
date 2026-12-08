@@ -14,7 +14,7 @@ import { adminProcedure, publicProcedure, router } from "../index";
 import { requireFound, requireMutationRows } from "../errors";
 import { assertDeletable } from "../services/delete-impact";
 import { syncCircuitResults, syncJustInsertedStageResultPodium, syncPhasePodiums, syncStageResultPodium } from "../services/stage-podium-sync";
-import { categoryName, idInput, isoDate, nameText, points, positiveInt, seasonYear, sortOrder } from "../input-schemas";
+import { categoryName, idInput, isoDate, nameText, positiveInt, seasonYear, sortOrder } from "../input-schemas";
 import { requireCategories } from "../services/categories";
 import {
   assertCategoriesCoverResults,
@@ -67,13 +67,16 @@ const phaseInput = z.object({
   sortOrder,
 });
 
+// Stage points are a real column: half points are allowed so ties can share totals.
+const resultPoints = z.number().min(0).max(1_000_000);
+
 const podiumInput = z.object({
   playerId: positiveInt,
   circuitId: positiveInt.nullable().optional(),
   circuitPhaseId: positiveInt.nullable().optional(),
   category: categoryName.nullable().optional(),
   place: positiveInt.max(1000).nullable().optional(),
-  points,
+  points: resultPoints,
   clubId: positiveInt.optional(),
 });
 
@@ -86,7 +89,7 @@ const bulkResultsInput = z
     circuitPhaseId: positiveInt,
     category: categoryName.nullable().optional(),
     results: z
-      .array(z.object({ playerId: positiveInt, place: positiveInt.max(1000).nullable().optional(), points }))
+      .array(z.object({ playerId: positiveInt, place: positiveInt.max(1000).nullable().optional(), points: resultPoints }))
       .min(1)
       .max(MAX_BULK_RESULTS),
   })

@@ -12,7 +12,7 @@ import { base64ToBytes, hasImageSignature } from "../lib/image-validation";
 import { MEDIA_EXTENSIONS, MEDIA_POLICIES, PENDING_PHOTO_MAX_BYTES, RASTER_MIMES } from "../media-kinds";
 import { deleteMediaUrl, deletePendingPhoto, deleteReplacedMedia } from "../services/media-storage";
 import { adminProcedure, publicProcedure, router } from "../index";
-import { birthYear, idInput, positiveInt } from "../input-schemas";
+import { birthYear, idInput, positiveInt, sexSchema } from "../input-schemas";
 import { turnstileSecret, verifyTurnstile } from "../http/turnstile";
 import { PUBLIC_COLLECTION_LIMIT } from "../lib/resource-bounds";
 import { deleteById } from "../crud";
@@ -44,6 +44,7 @@ const submitInput = z
     locationId: positiveInt.optional(),
     cbxId: positiveInt.optional(),
     fideId: positiveInt.optional(),
+    sex: sexSchema.optional(),
     photo: z.object({ mime: z.enum(RASTER_MIMES), data: z.string().min(16).max(PHOTO_BASE64_MAX) }).optional(),
     consent: z.literal(true),
     // A field real visitors never see: a bot that fills every input fails validation.
@@ -52,7 +53,7 @@ const submitInput = z
     turnstileToken: z.string().max(2048).optional(),
   })
   .refine(
-    (value) => [value.birthYear, value.clubId, value.locationId, value.cbxId, value.fideId, value.photo].some((field) => field !== undefined),
+    (value) => [value.birthYear, value.clubId, value.locationId, value.cbxId, value.fideId, value.sex, value.photo].some((field) => field !== undefined),
     { message: "Informe pelo menos um dado para atualizar.", path: ["birthYear"] },
   );
 
@@ -62,6 +63,7 @@ const proposedFields = (request: typeof playerUpdateRequests.$inferSelect) => ({
   ...(request.locationId !== null ? { locationId: request.locationId } : {}),
   ...(request.cbxId !== null ? { cbxId: request.cbxId } : {}),
   ...(request.fideId !== null ? { fideId: request.fideId } : {}),
+  ...(request.sex !== null ? { sex: request.sex } : {}),
 });
 
 export const playerRequestsRouter = router({
@@ -129,9 +131,9 @@ export const playerRequestsRouter = router({
       // The caps above only give friendly messages; this insert re-checks them in the same statement,
       // so parallel submits cannot all pass a count that is stale by the time they write.
       const inserted = await ctx.db.all<{ id: number }>(sql`
-        INSERT INTO player_update_requests (player_id, birth_year, club_id, location_id, cbx_id, fide_id, photo_key)
+        INSERT INTO player_update_requests (player_id, birth_year, club_id, location_id, cbx_id, fide_id, sex, photo_key)
         SELECT ${fields.playerId}, ${fields.birthYear ?? null}, ${fields.clubId ?? null}, ${fields.locationId ?? null},
-               ${fields.cbxId ?? null}, ${fields.fideId ?? null}, ${photoKey ?? null}
+               ${fields.cbxId ?? null}, ${fields.fideId ?? null}, ${fields.sex ?? null}, ${photoKey ?? null}
         WHERE (SELECT count(*) FROM player_update_requests WHERE player_id = ${fields.playerId} AND status = 'pending') < ${MAX_PENDING_PER_PLAYER}
           AND (SELECT count(*) FROM player_update_requests WHERE status = 'pending') < ${MAX_PENDING_TOTAL}
           AND (${photoKey ?? null} IS NULL OR (SELECT count(*) FROM player_update_requests WHERE status = 'pending' AND photo_key IS NOT NULL) < ${MAX_PENDING_PHOTOS})
@@ -153,7 +155,7 @@ export const playerRequestsRouter = router({
     .input(z.object({ status: z.enum(UPDATE_REQUEST_STATUSES).optional() }).optional())
     .query(({ ctx, input }) =>
       ctx.db.query.playerUpdateRequests.findMany({
-        columns: { id: true, status: true, birthYear: true, clubId: true, locationId: true, cbxId: true, fideId: true, photoKey: true, createdAt: true, reviewedAt: true },
+        columns: { id: true, status: true, birthYear: true, clubId: true, locationId: true, cbxId: true, fideId: true, sex: true, photoKey: true, createdAt: true, reviewedAt: true },
         with: { player: { columns: { id: true, name: true } } },
         where: input?.status ? eq(playerUpdateRequests.status, input.status) : undefined,
         orderBy: [sql`${playerUpdateRequests.status} != 'pending'`, desc(playerUpdateRequests.createdAt), desc(playerUpdateRequests.id)],
@@ -169,7 +171,7 @@ export const playerRequestsRouter = router({
           club: { columns: { id: true, name: true } },
           location: { columns: { id: true, name: true } },
           player: {
-            columns: { id: true, name: true, nickname: true, birthYear: true, cbxId: true, fideId: true, verified: true },
+            columns: { id: true, name: true, nickname: true, birthYear: true, cbxId: true, fideId: true, sex: true, verified: true },
             with: { club: { columns: { id: true, name: true } }, location: { columns: { id: true, name: true } } },
           },
         },

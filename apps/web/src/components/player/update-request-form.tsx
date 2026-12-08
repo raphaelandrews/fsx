@@ -40,8 +40,9 @@ const LOCATION_GROUPS = [
   { type: "country", label: "Países" },
 ] as const;
 
-type Values = Record<"playerId" | "birthYear" | "clubId" | "locationId" | "cbxId" | "fideId" | "website", string>;
-const EMPTY: Values = { playerId: "", birthYear: "", clubId: "", locationId: "", cbxId: "", fideId: "", website: "" };
+type Values = Record<"playerId" | "birthYear" | "clubId" | "locationId" | "cbxId" | "fideId" | "sex" | "website", string>;
+const EMPTY: Values = { playerId: "", birthYear: "", clubId: "", locationId: "", cbxId: "", fideId: "", sex: "", website: "" };
+const SEX_LABELS = { male: "Masculino", female: "Feminino" } as const;
 type Errors = Partial<Record<keyof Values | "form" | "consent", string>>;
 
 function validate(values: Values, hasPhoto: boolean, consent: boolean): Errors {
@@ -55,7 +56,7 @@ function validate(values: Values, hasPhoto: boolean, consent: boolean): Errors {
     const value = values[key].trim();
     if (value && !/^[1-9]\d{0,9}$/.test(value)) errors[key] = "Use só números.";
   }
-  const changes = [values.birthYear, values.clubId, values.locationId, values.cbxId, values.fideId].filter((value) => value.trim()).length + (hasPhoto ? 1 : 0);
+  const changes = [values.birthYear, values.clubId, values.locationId, values.cbxId, values.fideId, values.sex].filter((value) => value.trim()).length + (hasPhoto ? 1 : 0);
   if (values.playerId && changes === 0) errors.form = "Preencha pelo menos um dado ou envie uma foto.";
   if (!consent) errors.consent = "Confirme que as informações são verdadeiras para enviar.";
   return errors;
@@ -125,7 +126,9 @@ export function UpdateRequestForm() {
   };
 
   const locationName = (id: string) => locations.find((location) => String(location.id) === id)?.name;
-  const changes = [values.birthYear, values.clubId, values.locationId, values.cbxId, values.fideId].filter((value) => value.trim()).length + (photo ? 1 : 0);
+  const currentLocationName = currentPlayer?.location?.name;
+  const currentSexLabel = currentPlayer ? SEX_LABELS[currentPlayer.sex] : undefined;
+  const changes = [values.birthYear, values.clubId, values.locationId, values.cbxId, values.fideId, values.sex].filter((value) => value.trim()).length + (photo ? 1 : 0);
 
   function onNext() {
     const found = validate(values, photo !== null, true);
@@ -152,6 +155,7 @@ export function UpdateRequestForm() {
     const number = (value: string) => (value.trim() ? Number(value) : undefined);
     const summary = [
       values.birthYear.trim() && `Ano de nascimento: ${values.birthYear.trim()}`,
+      values.sex && `Sexo: ${SEX_LABELS[values.sex as keyof typeof SEX_LABELS]}`,
       values.clubId && "Clube",
       values.locationId && `Local: ${locationName(values.locationId) ?? ""}`,
       values.cbxId.trim() && `ID CBX: ${values.cbxId.trim()}`,
@@ -167,6 +171,7 @@ export function UpdateRequestForm() {
         locationId: number(values.locationId),
         cbxId: number(values.cbxId),
         fideId: number(values.fideId),
+        sex: (values.sex || undefined) as "male" | "female" | undefined,
         photo: photo ? { mime: photo.mime, data: photo.data } : undefined,
         consent: true,
         website: values.website,
@@ -202,7 +207,7 @@ export function UpdateRequestForm() {
               ))}
             </ul>
           </div>
-          <div className="flex w-full items-center gap-4">
+          <div className="grid w-full grid-cols-2 gap-4">
             <Button
               variant="secondary"
               size="pill"
@@ -262,6 +267,8 @@ export function UpdateRequestForm() {
                       getQueryOptions={(query) => trpc.players.search.queryOptions({ query })}
                       placeholder="Busque pelo nome..."
                       emptyText="Nenhum jogador encontrado."
+                      requireQuery
+                      queryPrompt="Digite o nome para buscar."
                     />
                   </FormField>
                   {values.playerId ? (
@@ -276,6 +283,8 @@ export function UpdateRequestForm() {
                           <dd className="truncate text-foreground">{currentPlayer.club?.name ?? "—"}</dd>
                           <dt>Local</dt>
                           <dd className="truncate text-foreground">{currentPlayer.location?.name ?? "—"}</dd>
+                          <dt>Sexo</dt>
+                          <dd className="text-foreground">{SEX_LABELS[currentPlayer.sex]}</dd>
                           <dt>CBX · FIDE</dt>
                           <dd className="text-foreground tabular-nums">
                             {currentPlayer.cbxId ?? "—"} · {currentPlayer.fideId ?? "—"}
@@ -295,10 +304,34 @@ export function UpdateRequestForm() {
 
               {step === 1 ? (
                 <>
-                  <FormField label="Ano de nascimento" htmlFor="request-birth" hint="Só o ano é guardado." error={errors.birthYear}>
-                    <DigitsInput id="request-birth" maxLength={4} placeholder="2012" value={values.birthYear} onValueChange={set("birthYear")} onBlur={() => check("birthYear")} />
-                  </FormField>
-                  <FormField label="Clube" htmlFor="request-club">
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <FormField label="Ano de nascimento" htmlFor="request-birth" hint="Só o ano é guardado." error={errors.birthYear}>
+                      <DigitsInput id="request-birth" maxLength={4} placeholder="AAAA" value={values.birthYear} onValueChange={set("birthYear")} onBlur={() => check("birthYear")} />
+                    </FormField>
+                    <FormField label="Sexo" htmlFor="request-sex" hint="Define as categorias e o ranking feminino.">
+                      <Select value={values.sex || KEEP} onValueChange={(next) => next && set("sex")(next === KEEP ? "" : next)}>
+                        <SelectTrigger id="request-sex" size="lg" className="w-full">
+                          <SelectValue>
+                            {(chosen) =>
+                              chosen === KEEP || !chosen
+                                ? currentSexLabel ? `Manter o atual (${currentSexLabel})` : "Manter o atual"
+                                : (SEX_LABELS[chosen as keyof typeof SEX_LABELS] ?? "Manter o atual")
+                            }
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={KEEP}>Manter o atual</SelectItem>
+                          <SelectItem value="male">Masculino</SelectItem>
+                          <SelectItem value="female">Feminino</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                  </div>
+                  <FormField
+                    label="Clube"
+                    htmlFor="request-club"
+                    hint={currentPlayer ? `Atual: ${currentPlayer.club?.name ?? "Sem clube"}` : undefined}
+                  >
                     <SearchableSelect
                       id="request-club"
                       value={values.clubId}
@@ -311,7 +344,13 @@ export function UpdateRequestForm() {
                   <FormField label="Local que representa" htmlFor="request-location" hint="Cidade de Sergipe, estado ou país, conforme o torneio em que joga.">
                     <Select value={values.locationId || KEEP} onValueChange={(next) => next && set("locationId")(next === KEEP ? "" : next)}>
                       <SelectTrigger id="request-location" size="lg" className="w-full">
-                        <SelectValue>{(chosen) => (chosen === KEEP || !chosen ? "Manter o atual" : (locationName(String(chosen)) ?? "Manter o atual"))}</SelectValue>
+                        <SelectValue>
+                          {(chosen) =>
+                            chosen === KEEP || !chosen
+                              ? currentLocationName ? `Manter o atual (${currentLocationName})` : "Manter o atual"
+                              : (locationName(String(chosen)) ?? "Manter o atual")
+                          }
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={KEEP}>Manter o atual</SelectItem>
@@ -346,12 +385,14 @@ export function UpdateRequestForm() {
                 <>
                   <div className="space-y-2">
                     {photo ? (
-                      <div className="flex items-center gap-4 rounded-2xl border p-3">
-                        <Avatar className="size-20">
-                          <AvatarImage alt="Pré-visualização da foto" src={photo.previewUrl} />
-                          <AvatarFallback />
-                        </Avatar>
-                        <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-col items-center gap-4 p-4 sm:p-6">
+                        <img
+                          src={photo.previewUrl}
+                          alt="Pré-visualização da foto"
+                          className="aspect-square w-full max-w-56 rounded-2xl border object-cover sm:max-w-64"
+                        />
+                        <p className="max-w-sm text-center text-muted-foreground text-sm">É assim que a foto aparece no perfil.</p>
+                        <div className="grid w-full max-w-64 grid-cols-2 gap-2">
                           <label htmlFor="request-photo" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "cursor-pointer has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50")}>
                             Trocar foto
                             <input id="request-photo" type="file" accept={PHOTO_ACCEPT} className="sr-only" onChange={(event) => { void choosePhoto(event.target.files?.[0]); event.target.value = ""; }} />
@@ -449,7 +490,10 @@ export function UpdateRequestForm() {
                 </Button>
               ) : (
                 <Button type="submit" size="pill" className="w-full" loading={submit.isPending}>
-                  {changes > 0 ? `Enviar ${changes} ${changes === 1 ? "alteração" : "alterações"}` : "Enviar para análise"}
+                  <span className="sm:hidden">Enviar</span>
+                  <span className="hidden sm:inline">
+                    {changes > 0 ? `Enviar ${changes} ${changes === 1 ? "alteração" : "alterações"}` : "Enviar para análise"}
+                  </span>
                 </Button>
               )}
             </div>

@@ -446,6 +446,11 @@ test("update request: a visitor sends a correction and the admin approves it", a
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByText("Escolha o jogador.")).toBeVisible();
 
+  // No default list: names appear only after typing.
+  await page.getByPlaceholder("Busque pelo nome...").click();
+  await expect(page.getByText("Digite o nome para buscar.")).toBeVisible();
+  await expect(page.getByRole("option")).toHaveCount(0);
+
   await pick(page, "Busque pelo nome...", "Jogadora", /Jogadora Teste/);
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dados" })).toBeVisible();

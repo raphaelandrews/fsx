@@ -62,6 +62,11 @@ function RouteComponent() {
     { label: "Location", current: player.location?.name, proposed: request.location?.name },
     { label: "CBX ID", current: player.cbxId, proposed: request.cbxId },
     { label: "FIDE ID", current: player.fideId, proposed: request.fideId },
+    {
+      label: "Sex",
+      current: player.sex === "male" ? "Male" : "Female",
+      proposed: request.sex ? (request.sex === "male" ? "Male" : "Female") : null,
+    },
   ].filter((row) => row.proposed !== null && row.proposed !== undefined);
 
   return (

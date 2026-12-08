@@ -2,6 +2,7 @@ import { relations, sql } from "drizzle-orm"
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
 
 import { clubs, locations, players } from "./index"
+import { SEXES } from "../competition"
 
 export const UPDATE_REQUEST_STATUSES = ["pending", "approved", "rejected"] as const
 export type UpdateRequestStatus = (typeof UPDATE_REQUEST_STATUSES)[number]
@@ -20,6 +21,7 @@ export const playerUpdateRequests = sqliteTable(
 		locationId: integer("location_id").references(() => locations.id, { onDelete: "set null" }),
 		cbxId: integer("cbx_id"),
 		fideId: integer("fide_id"),
+		sex: text("sex", { enum: SEXES }),
 		// Private R2 object under `pending/` (never served by /api/media); cleared when the request is decided or deleted.
 		photoKey: text("photo_key"),
 		reviewNote: text("review_note"),
@@ -31,6 +33,7 @@ export const playerUpdateRequests = sqliteTable(
 		index("player_update_requests_status_idx").on(table.status, table.createdAt),
 		index("player_update_requests_player_idx").on(table.playerId, table.status),
 		check("player_update_requests_status_check", sql`${table.status} IN ('pending', 'approved', 'rejected')`),
+		check("player_update_requests_sex_check", sql`${table.sex} IS NULL OR ${table.sex} IN ('male', 'female')`),
 	],
 )
 
